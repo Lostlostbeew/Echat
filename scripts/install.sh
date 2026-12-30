@@ -182,6 +182,7 @@ run_install() {
     fi
 }
 
+run_install mkdir -p "$bin_dir" "$desktop_dir"
 run_install install -Dm755 "$binary" "${install_root}/echat-desktop"
 run_install ln -sfn "${install_root}/echat-desktop" "${bin_dir}/echat"
 run_install install -Dm644 "${tmp_dir}/echat.desktop" "${desktop_dir}/echat.desktop"
