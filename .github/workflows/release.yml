@@ -144,6 +144,9 @@ jobs:
           path: release-assets
           merge-multiple: true
 
+      - name: Add Linux installer
+        run: install -m 755 scripts/install.sh release-assets/install.sh
+
       - name: Create checksums
         run: |
           cd release-assets

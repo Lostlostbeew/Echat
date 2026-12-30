@@ -15,6 +15,18 @@ crates/
 
 The domain crate has no UI dependency. The shared UI crate is reused by both app targets, so the desktop and web builds do not fork their behavior.
 
+## Install on Linux
+
+Download and inspect the installer from the latest GitHub Release, then run its TUI:
+
+```sh
+curl -fLO https://github.com/Lostlostbeew/Echat/releases/latest/download/install.sh
+less install.sh
+bash install.sh
+```
+
+Choose a per-user install under `~/.local` or a system-wide install under `/opt` (which asks for `sudo`). The installer detects x86_64 or ARM64, downloads the matching Linux bundle, verifies `SHA256SUMS`, and adds an application-menu launcher. To skip the menu, run `bash install.sh --user` or `bash install.sh --system`.
+
 ## Run the desktop app
 
 Install the stable Rust toolchain and the native Linux libraries required by GPUI, then run from the workspace root:
@@ -62,4 +74,4 @@ The prototype supports searching and filtering conversations, selecting a chat, 
 
 The settings dialog shows the app version and links to the latest GitHub Release for manual updates. The web build takes updates from the deployed site and applies them after a browser reload.
 
-Release automation packages desktop binaries for Linux x86_64/ARM64, Windows x86_64/ARM64, and macOS Intel/Apple Silicon, plus a deployable WASM web bundle. Unix binaries are `.tar.gz`; Windows binaries are `.zip`. Android and iOS are intentionally not listed as build targets yet: GPUI Kit requires an application-provided mobile platform backend, which this project does not implement. Signed mobile/store packages also need platform signing credentials and provisioning profiles.
+Release automation packages desktop binaries for Linux x86_64/ARM64, Windows x86_64/ARM64, and macOS Intel/Apple Silicon, plus a deployable WASM web bundle and the Linux `install.sh` TUI installer. Unix binaries are `.tar.gz`; Windows binaries are `.zip`. Android and iOS are intentionally not listed as build targets yet: GPUI Kit requires an application-provided mobile platform backend, which this project does not implement. Signed mobile/store packages also need platform signing credentials and provisioning profiles.
