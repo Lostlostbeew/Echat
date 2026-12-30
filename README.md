@@ -17,10 +17,10 @@ The domain crate has no UI dependency. The shared UI crate is reused by both app
 
 ## Install on Linux
 
-Download and inspect the installer from the [Echat v0.1.0 release](https://github.com/Lostlostbeew/Echat/releases/tag/v0.1.0), then run its TUI:
+Download and inspect the installer from the [latest Echat release](https://github.com/Lostlostbeew/Echat/releases/latest), then run its TUI:
 
 ```sh
-curl -fLO https://github.com/Lostlostbeew/Echat/releases/download/v0.1.0/install.sh
+curl -fLO https://github.com/Lostlostbeew/Echat/releases/latest/download/install.sh
 less install.sh
 bash install.sh
 ```
