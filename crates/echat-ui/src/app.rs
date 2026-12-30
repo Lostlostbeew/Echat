@@ -1,6 +1,8 @@
+#[cfg(not(target_arch = "wasm32"))]
+use crate::updater::{self, UpdateCheck};
 use echat_core::{Conversation, ConversationFilter, Message};
 use gpui_kit::component::WindowExt as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -9,14 +11,32 @@ use gpui_kit::{
     px, rgb,
 };
 
-const CANVAS: u32 = 0x171816;
-const SIDEBAR: u32 = 0x1d1e1b;
-const PANEL: u32 = 0x222320;
-const PANEL_RAISED: u32 = 0x292a27;
-const BORDER: u32 = 0x30312e;
-const TEXT: u32 = 0xe7e6e1;
-const MUTED: u32 = 0x969791;
-const ACCENT: u32 = 0xb7c5a5;
+const CANVAS: u32 = 0x141414;
+const SIDEBAR: u32 = 0x1b1b1b;
+const PANEL: u32 = 0x222222;
+const PANEL_RAISED: u32 = 0x2b2b2b;
+const BORDER: u32 = 0x363636;
+const TEXT: u32 = 0xf0f0f0;
+const MUTED: u32 = 0xa0a0a0;
+const ACCENT: u32 = 0xd1d1d1;
+const RELEASES_URL: &str = "https://github.com/Lostlostbeew/Echat/releases/latest";
+
+enum UpdateState {
+    Idle,
+    #[cfg(not(target_arch = "wasm32"))]
+    Checking,
+    #[cfg(not(target_arch = "wasm32"))]
+    UpToDate(String),
+    #[cfg(not(target_arch = "wasm32"))]
+    Available {
+        version: String,
+        download_url: String,
+    },
+    #[cfg(not(target_arch = "wasm32"))]
+    Failed(String),
+    #[cfg(target_arch = "wasm32")]
+    Web,
+}
 
 pub struct ChatApp {
     conversations: Vec<Conversation>,
@@ -25,6 +45,7 @@ pub struct ChatApp {
     query: String,
     search: Entity<InputState>,
     composer: Entity<InputState>,
+    update_state: UpdateState,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -53,8 +74,130 @@ impl ChatApp {
             query: String::new(),
             search,
             composer,
+            update_state: UpdateState::Idle,
             _subscriptions: vec![search_subscription, composer_subscription],
         }
+    }
+
+    fn check_updates(&mut self, cx: &mut Context<Self>) {
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.update_state = UpdateState::Web;
+            cx.notify();
+        }
+
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.update_state = UpdateState::Checking;
+            cx.notify();
+
+            let client = cx.http_client();
+            let task = cx.spawn(async move |this, cx| {
+                let result = updater::check_for_update(client).await;
+                let update = match result {
+                    Ok(UpdateCheck::UpToDate { version }) => UpdateState::UpToDate(version),
+                    Ok(UpdateCheck::Available {
+                        version,
+                        download_url,
+                    }) => UpdateState::Available {
+                        version,
+                        download_url,
+                    },
+                    Err(error) => UpdateState::Failed(error),
+                };
+
+                if this
+                    .update(cx, |this, cx| {
+                        this.update_state = update;
+                        cx.notify();
+                    })
+                    .is_err()
+                {
+                    eprintln!("Update check finished after the Echat window closed.");
+                }
+            });
+            task.detach();
+        }
+    }
+
+    fn update_banner(&self) -> impl IntoElement {
+        let mut banner = div()
+            .mx_7()
+            .mt_3()
+            .px_4()
+            .py_3()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap_3()
+            .rounded_lg()
+            .bg(rgb(PANEL))
+            .border_1()
+            .border_color(rgb(BORDER));
+
+        match &self.update_state {
+            UpdateState::Idle => {}
+            #[cfg(not(target_arch = "wasm32"))]
+            UpdateState::Checking => {
+                banner = banner.child(
+                    div()
+                        .text_sm()
+                        .text_color(rgb(MUTED))
+                        .child("Memeriksa versi terbaru di GitHub..."),
+                );
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            UpdateState::UpToDate(version) => {
+                banner = banner.child(
+                    div()
+                        .text_sm()
+                        .text_color(rgb(TEXT))
+                        .child(format!("Echat {version} sudah versi terbaru.")),
+                );
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            UpdateState::Available {
+                version,
+                download_url,
+            } => {
+                let download_url = download_url.clone();
+                banner = banner
+                    .child(
+                        div()
+                            .flex_1()
+                            .text_sm()
+                            .text_color(rgb(TEXT))
+                            .child(format!(
+                                "Echat {version} tersedia. Unduh paket untuk perangkat ini."
+                            )),
+                    )
+                    .child(
+                        Button::new("download-update")
+                            .label("Unduh pembaruan")
+                            .on_click(move |_, _, cx| cx.open_url(&download_url)),
+                    );
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            UpdateState::Failed(error) => {
+                banner = banner.child(
+                    div()
+                        .text_sm()
+                        .text_color(rgb(MUTED))
+                        .child(format!("Pengecekan pembaruan gagal: {error}")),
+                );
+            }
+            #[cfg(target_arch = "wasm32")]
+            UpdateState::Web => {
+                banner = banner.child(
+                    div()
+                        .text_sm()
+                        .text_color(rgb(MUTED))
+                        .child("Versi web diperbarui saat situs dideploy; muat ulang halaman."),
+                );
+            }
+        }
+
+        banner
     }
 
     fn send_message(&mut self, body: String, window: &mut Window, cx: &mut Context<Self>) {
@@ -115,7 +258,7 @@ impl ChatApp {
                     .justify_center()
                     .rounded_full()
                     .bg(rgb(color))
-                    .text_color(rgb(0x171816))
+                    .text_color(rgb(0x1b1b1b))
                     .text_sm()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .child(initials),
@@ -159,7 +302,7 @@ impl ChatApp {
                                         .justify_center()
                                         .rounded_full()
                                         .bg(rgb(ACCENT))
-                                        .text_color(rgb(0x1a1b18))
+                                        .text_color(rgb(0x1b1b1b))
                                         .text_xs()
                                         .child(unread.to_string()),
                                 )
@@ -170,7 +313,7 @@ impl ChatApp {
 
     fn message_bubble(message: &Message) -> impl IntoElement {
         let outgoing = message.outgoing;
-        let background = if outgoing { 0x3a4035 } else { PANEL_RAISED };
+        let background = if outgoing { 0x343434 } else { PANEL_RAISED };
         let row = if outgoing {
             div().flex().justify_end()
         } else {
@@ -232,7 +375,8 @@ impl ChatApp {
             .text_color(rgb(ACCENT))
             .text_xs()
             .cursor_pointer()
-            .on_click(cx.listener(|_, _, window, cx| {
+            .on_click(cx.listener(|this, _, window, cx| {
+                this.check_updates(cx);
                 window.open_dialog(cx, |dialog, _, _| {
                     dialog.title("Pengaturan").child(
                         div()
@@ -279,19 +423,16 @@ impl ChatApp {
                                             .text_sm()
                                             .text_color(rgb(MUTED))
                                             .child(if cfg!(target_arch = "wasm32") {
-                                                "Versi web mengikuti deployment terbaru. Muat ulang halaman setelah rilis."
+                                                "Echat web mengikuti versi yang dideploy. Muat ulang halaman untuk mengambil versi terbaru."
                                             } else {
-                                                "Unduh paket terbaru dari GitHub Releases, lalu jalankan installer untuk memperbarui."
+                                                "Echat memeriksa rilis GitHub terbaru saat pengaturan dibuka. Jika ada versi baru, unduh paket perangkat ini lalu pasang ulang."
                                             }),
                                     )
                                     .child(
                                         Button::new("open-releases")
-                                            .primary()
-                                            .label("Buka GitHub Releases")
+                                            .label("Buka halaman rilis")
                                             .on_click(|_, _, cx| {
-                                                cx.open_url(
-                                                    "https://github.com/Lostlostbeew/Echat/releases/latest",
-                                                );
+                                                cx.open_url(RELEASES_URL);
                                             }),
                                     ),
                             ),
@@ -343,7 +484,7 @@ impl Render for ChatApp {
                             .justify_center()
                             .rounded_lg()
                             .bg(rgb(ACCENT))
-                            .text_color(rgb(0x1a1b18))
+                            .text_color(rgb(0x1b1b1b))
                             .font_weight(gpui_kit::FontWeight::BOLD)
                             .child("e."),
                     )
@@ -466,7 +607,7 @@ impl Render for ChatApp {
                                             .justify_center()
                                             .rounded_full()
                                             .bg(rgb(color))
-                                            .text_color(rgb(0x171816))
+                                            .text_color(rgb(0x1b1b1b))
                                             .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                                             .child(initials),
                                     )
@@ -499,6 +640,9 @@ impl Render for ChatApp {
                                     .child(header_action("Info")),
                             ),
                     )
+                    .when(!matches!(&self.update_state, UpdateState::Idle), |this| {
+                        this.child(self.update_banner())
+                    })
                     .child(
                         div()
                             .flex()
@@ -542,7 +686,7 @@ impl Render for ChatApp {
                                         .py_2()
                                         .rounded_md()
                                         .bg(rgb(ACCENT))
-                                        .text_color(rgb(0x1a1b18))
+                                        .text_color(rgb(0x1b1b1b))
                                         .text_sm()
                                         .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                                         .cursor_pointer()
@@ -568,7 +712,7 @@ fn rail_item(label: &'static str, active: bool) -> impl IntoElement {
         .justify_center()
         .rounded_lg()
         .bg(rgb(if active { PANEL_RAISED } else { CANVAS }))
-        .text_color(rgb(if active { ACCENT } else { MUTED }))
+        .text_color(rgb(if active { TEXT } else { MUTED }))
         .text_xs()
         .child(label)
 }

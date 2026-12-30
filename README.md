@@ -72,6 +72,6 @@ cargo build -p echat-web --target wasm32-unknown-unknown
 
 The prototype supports searching and filtering conversations, selecting a chat, and sending local in-memory messages with Enter or the send button. It does not yet include accounts, remote delivery, persistence, synchronization, calling, attachments, or end-to-end encryption.
 
-The settings dialog shows the app version and links to the latest GitHub Release for manual updates. The web build takes updates from the deployed site and applies them after a browser reload.
+Opening Settings checks the latest stable GitHub Release and compares its semantic version with the running app. If a newer release exists, Echat offers the matching OS/architecture bundle for download; installing that package is still a manual step. The web build follows the deployed site and picks up updates after a browser reload.
 
 Release automation packages desktop binaries for Linux x86_64/ARM64, Windows x86_64/ARM64, and macOS Intel/Apple Silicon, plus a deployable WASM web bundle and the Linux `install.sh` TUI installer. Unix binaries are `.tar.gz`; Windows binaries are `.zip`. Android and iOS are intentionally not listed as build targets yet: GPUI Kit requires an application-provided mobile platform backend, which this project does not implement. Signed mobile/store packages also need platform signing credentials and provisioning profiles.

@@ -70,7 +70,7 @@ impl Conversation {
             Self {
                 name: "Nadia Putri",
                 initials: "NP",
-                color: 0x7d8f78,
+                color: 0x777777,
                 status: "online",
                 preview: "Nanti aku kirim detailnya ya",
                 time: "09.41",
@@ -95,7 +95,7 @@ impl Conversation {
             Self {
                 name: "Tim Produk",
                 initials: "TP",
-                color: 0x927c69,
+                color: 0x858585,
                 status: "5 anggota",
                 preview: "Raka: sudah aku push ke staging",
                 time: "09.28",
@@ -111,7 +111,7 @@ impl Conversation {
             Self {
                 name: "Dimas Ardi",
                 initials: "DA",
-                color: 0x877b93,
+                color: 0x696969,
                 status: "terakhir dilihat 08.56",
                 preview: "Makasih banyak!",
                 time: "08.56",
@@ -126,7 +126,7 @@ impl Conversation {
             Self {
                 name: "Keluarga",
                 initials: "KL",
-                color: 0x9a806f,
+                color: 0x747474,
                 status: "8 anggota",
                 preview: "Ibu: Minggu makan siang di rumah",
                 time: "Kemarin",
@@ -141,7 +141,7 @@ impl Conversation {
             Self {
                 name: "Mira Santoso",
                 initials: "MS",
-                color: 0x778893,
+                color: 0x929292,
                 status: "online",
                 preview: "Voice note · 0:18",
                 time: "Kemarin",

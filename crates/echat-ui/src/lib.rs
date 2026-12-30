@@ -1,4 +1,6 @@
 mod app;
+#[cfg(not(target_arch = "wasm32"))]
+mod updater;
 
 use gpui_kit::{AppContext as _, TaskExt as _, WindowOptions, application, open_window};
 

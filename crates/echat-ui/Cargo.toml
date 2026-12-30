@@ -7,3 +7,6 @@ license.workspace = true
 [dependencies]
 echat-core.workspace = true
 gpui-kit.workspace = true
+futures.workspace = true
+semver.workspace = true
+serde_json.workspace = true
