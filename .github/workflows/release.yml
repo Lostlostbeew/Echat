@@ -1,0 +1,152 @@
+name: Release bundles
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    name: Desktop ${{ matrix.label }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: linux-x86_64
+            runner: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            extension: ""
+            bundle: echat-linux-x86_64
+          - label: linux-aarch64
+            runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            extension: ""
+            bundle: echat-linux-aarch64
+          - label: windows-x86_64
+            runner: windows-2025
+            target: x86_64-pc-windows-msvc
+            extension: .exe
+            bundle: echat-windows-x86_64
+          - label: windows-aarch64
+            runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            extension: .exe
+            bundle: echat-windows-aarch64
+          - label: macos-x86_64
+            runner: macos-15-intel
+            target: x86_64-apple-darwin
+            extension: ""
+            bundle: echat-macos-x86_64
+          - label: macos-aarch64
+            runner: macos-15
+            target: aarch64-apple-darwin
+            extension: ""
+            bundle: echat-macos-aarch64
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-dev
+
+      - name: Build desktop application
+        run: cargo build --release -p echat-desktop --target ${{ matrix.target }}
+
+      - name: Package Unix bundle
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          BUNDLE: ${{ matrix.bundle }}
+          TARGET: ${{ matrix.target }}
+          EXTENSION: ${{ matrix.extension }}
+        run: |
+          mkdir -p dist
+          tar -czf "dist/${BUNDLE}.tar.gz" \
+            -C "target/${TARGET}/release" "echat-desktop${EXTENSION}"
+
+      - name: Package Windows bundle
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          BUNDLE: ${{ matrix.bundle }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $binary = "target/$env:TARGET/release/echat-desktop.exe"
+          Compress-Archive -Path $binary -DestinationPath "dist/$env:BUNDLE.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.bundle }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  web:
+    name: WebAssembly
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Install Trunk
+        run: cargo install trunk --locked
+
+      - name: Build optimized web bundle
+        run: trunk build --release --config apps/web/Trunk.toml
+
+      - name: Archive web bundle
+        run: tar -czf echat-web-wasm32.tar.gz -C apps/web/dist .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: echat-web-wasm32
+          path: echat-web-wasm32.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [desktop, web]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create checksums
+        run: |
+          cd release-assets
+          sha256sum * > SHA256SUMS
+
+      - name: Publish release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --generate-notes
+          gh release upload "$TAG" release-assets/* --clobber

@@ -1,0 +1,12 @@
+[package]
+name = "echat-web"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+echat-ui.workspace = true
+wasm-bindgen = "0.2"

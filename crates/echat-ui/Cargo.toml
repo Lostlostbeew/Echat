@@ -1,0 +1,9 @@
+[package]
+name = "echat-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+echat-core.workspace = true
+gpui-kit.workspace = true

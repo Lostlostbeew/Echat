@@ -1,0 +1,19 @@
+[workspace]
+members = [
+    "apps/desktop",
+    "apps/web",
+    "crates/echat-core",
+    "crates/echat-ui",
+]
+default-members = ["apps/desktop"]
+resolver = "2"
+
+[workspace.package]
+edition = "2024"
+license = "Apache-2.0"
+version = "0.1.0"
+
+[workspace.dependencies]
+echat-core = { path = "crates/echat-core" }
+echat-ui = { path = "crates/echat-ui" }
+gpui-kit = { version = "1", default-features = false, features = ["gpui-pre", "component", "x11"] }
