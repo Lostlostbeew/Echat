@@ -25,7 +25,7 @@ jobs:
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-dev
+          sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-dev
 
       - name: Check formatting
         run: cargo fmt --check
@@ -38,3 +38,7 @@ jobs:
 
       - name: Build web app for WebAssembly
         run: cargo build --release -p echat-web --target wasm32-unknown-unknown
+
+      - name: Clean build artifacts
+        if: always()
+        run: cargo clean
